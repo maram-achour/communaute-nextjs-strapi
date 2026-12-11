@@ -1,0 +1,42 @@
+# Lancement complet : docker compose up --build
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-lerevenu}
+      POSTGRES_USER: ${POSTGRES_USER:-lerevenu}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lerevenu}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-lerevenu} -d ${POSTGRES_DB:-lerevenu}"]
+      interval: 5s
+      retries: 10
+
+  strapi:
+    build: ./backend
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      DATABASE_CLIENT: postgres
+      DATABASE_HOST: postgres
+      DATABASE_NAME: ${POSTGRES_DB:-lerevenu}
+      DATABASE_USERNAME: ${POSTGRES_USER:-lerevenu}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-lerevenu}
+      APP_KEYS: ${APP_KEYS:?copiez .env.example vers .env}
+      API_TOKEN_SALT: ${API_TOKEN_SALT:?}
+      ADMIN_JWT_SECRET: ${ADMIN_JWT_SECRET:?}
+      TRANSFER_TOKEN_SALT: ${TRANSFER_TOKEN_SALT:?}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?}
+      JWT_SECRET: ${JWT_SECRET:?}
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
+    ports: ["1337:1337"]
+
+  frontend:
+    build: ./frontend
+    depends_on: [strapi]
+    environment:
+      STRAPI_URL: http://strapi:1337
+    ports: ["3000:3000"]
+
+volumes:
+  pgdata:

@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+node_modules/
+.next/
+build/
+dist/
+.strapi/
+.tmp/
+*.db
+*.sqlite
+coverage/
+.DS_Store
